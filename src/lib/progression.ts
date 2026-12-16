@@ -1,4 +1,4 @@
-import type { GhostExercise } from "@/types/domain";
+import type { GhostExercise, ProgressPoint } from "@/types/domain";
 
 /**
  * Lógica de sobrecarga progresiva. Funciones puras (sin React ni Supabase),
@@ -46,4 +46,38 @@ export function kg(n: number): string {
 
 function round(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+/* ------------------------------ Historial (Paso 6) ------------------------------ */
+
+/**
+ * 1RM estimado con la fórmula de Epley: peso × (1 + reps / 30).
+ * Sirve para comparar "20kg × 12" con "22.5kg × 8" en una sola escala.
+ */
+export function epley(weight: number, reps: number): number {
+  if (reps <= 0) return 0;
+  return reps === 1 ? weight : weight * (1 + reps / 30);
+}
+
+/**
+ * Agrupa series sueltas por fecha y se queda con lo mejor de cada día.
+ * Entrada: filas de set_logs ya unidas a su fecha de sesión.
+ */
+export function historyByDate(
+  rows: { date: string; weight_kg: number | null; reps: number }[],
+): ProgressPoint[] {
+  const byDate = new Map<string, ProgressPoint>();
+  for (const r of rows) {
+    const w = r.weight_kg ?? 0;
+    const p = byDate.get(r.date) ?? { date: r.date, top_weight: 0, top_reps: 0, e1rm: 0, volume: 0, sets: 0 };
+    if (w > p.top_weight || (w === p.top_weight && r.reps > p.top_reps)) {
+      p.top_weight = w;
+      p.top_reps = r.reps;
+    }
+    p.e1rm = Math.max(p.e1rm, Math.round(epley(w, r.reps) * 10) / 10);
+    p.volume = round(p.volume + w * r.reps);
+    p.sets += 1;
+    byDate.set(r.date, p);
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

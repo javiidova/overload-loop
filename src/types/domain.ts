@@ -130,3 +130,15 @@ export interface DaySummary {
   goal: Goal | null;
   routine: { day_number: number; name: string } | null;
 }
+
+/* ---------------------------- Progreso (Paso 6) ---------------------------- */
+
+/** Un punto del historial de un ejercicio: lo mejor que hiciste ese día. */
+export interface ProgressPoint {
+  date: ISODate;
+  top_weight: number; // kg de tu serie más pesada
+  top_reps: number; // reps que hiciste con ese peso
+  e1rm: number; // 1RM estimado (fórmula de Epley), el mejor del día
+  volume: number; // Σ kg × reps de todas las series
+  sets: number;
+}

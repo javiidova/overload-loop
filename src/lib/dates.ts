@@ -45,3 +45,10 @@ export function formatLong(date: ISODate): string {
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }
+
+/** "15 dic" (para gráficos y tablas angostas) */
+export function formatShort(date: ISODate): string {
+  return new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", timeZone: "UTC" })
+    .format(new Date(`${date}T00:00:00Z`))
+    .replace(".", "");
+}
