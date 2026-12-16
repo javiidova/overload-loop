@@ -23,7 +23,7 @@ export function ExercisePicker({
       <select
         value={value}
         onChange={(e) => router.replace(`/progress?exercise=${e.target.value}`, { scroll: false })}
-        className="h-12 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-slate-100 focus:border-indigo-400 focus:outline-none"
+        className="h-12 w-full rounded-xl border border-white/10 bg-slate-900/70 px-3 text-sm font-semibold text-white outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20"
       >
         {withData.length > 0 && (
           <optgroup label="Con registros">

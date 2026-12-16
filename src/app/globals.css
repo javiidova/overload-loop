@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
+/*
+ * Tema de Overload: oscuro siempre (se usa en el gym, de noche, con poca luz).
+ * Tipografía Geist (cargada en layout.tsx) en lugar de Arial.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #020617; /* slate-950 */
+  --foreground: #e2e8f0; /* slate-200 */
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -12,15 +17,38 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1; /* números del mismo ancho: las cifras no "bailan" */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgb(99 102 241 / 0.4);
+}
+
+/* <details> sin el triángulo por defecto: usamos nuestros propios íconos. */
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Respeta a quien pide menos animaciones en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Filas que se deslizan con el dedo (chips de días): sin barra visible. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

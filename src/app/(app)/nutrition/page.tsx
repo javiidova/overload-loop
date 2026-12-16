@@ -9,6 +9,7 @@ import { MealChecklist } from "@/components/nutrition/MealChecklist";
 import { CustomFoodForm } from "@/components/nutrition/CustomFoodForm";
 import { ConsumedList } from "@/components/nutrition/ConsumedList";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 /**
  * Página de Nutrición: ORQUESTA, no dibuja.
@@ -46,11 +47,26 @@ async function NutritionView({
 
   return (
     <div className="space-y-4">
-      <DatePicker date={date} today={today} />
-      <MacroDashboard totals={day.totals} goal={day.goal} />
-      <MealChecklist date={date} meals={day.meals} checkedIds={checkedIds} />
-      <CustomFoodForm date={date} />
-      <ConsumedList date={date} logs={day.logs} />
+      <PageHeader title="Macros" subtitle="Lo que comes hoy construye lo que levantas mañana." />
+      {/* Escritorio: resumen a la izquierda (fijo) y comidas a la derecha. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <aside className="space-y-4 lg:sticky lg:top-10">
+          <DatePicker date={date} today={today} />
+          <MacroDashboard totals={day.totals} goal={day.goal} />
+          <div className="hidden space-y-4 lg:block">
+            <CustomFoodForm date={date} />
+            <ConsumedList date={date} logs={day.logs} />
+          </div>
+        </aside>
+        <section className="min-w-0 space-y-4">
+          <MealChecklist date={date} meals={day.meals} checkedIds={checkedIds} />
+          {/* En celular van debajo de las comidas. */}
+          <div className="space-y-4 lg:hidden">
+            <CustomFoodForm date={date} />
+            <ConsumedList date={date} logs={day.logs} />
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

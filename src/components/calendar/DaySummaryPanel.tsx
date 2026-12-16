@@ -3,6 +3,7 @@ import type { DaySummary } from "@/types/domain";
 import { formatLong } from "@/lib/dates";
 import { MacroDashboard } from "@/components/nutrition/MacroDashboard";
 import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 
 /**
  * Resumen del día tocado en el calendario. Reutiliza MacroDashboard del
@@ -14,7 +15,7 @@ export function DaySummaryPanel({ summary }: { summary: DaySummary }) {
 
   return (
     <section className="space-y-3" aria-label={`Resumen del ${formatLong(date)}`}>
-      <h2 className="px-1 text-sm font-bold capitalize text-slate-200">{formatLong(date)}</h2>
+      <h2 className="px-1 text-base font-semibold capitalize text-white">{formatLong(date)}</h2>
 
       {day?.has_food ? (
         <MacroDashboard totals={day.totals} goal={goal} />
@@ -23,8 +24,12 @@ export function DaySummaryPanel({ summary }: { summary: DaySummary }) {
       )}
 
       <Card className="flex items-center gap-3">
-        <span className="text-2xl" aria-hidden>
-          {day?.has_workout ? "💪" : "—"}
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+            day?.has_workout ? "bg-indigo-500/15 text-indigo-300" : "bg-white/5 text-slate-600"
+          }`}
+        >
+          <Icon name="dumbbell" size={20} />
         </span>
         <div className="flex-1">
           <p className="text-sm font-semibold text-slate-200">

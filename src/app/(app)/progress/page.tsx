@@ -7,6 +7,8 @@ import { ProgressStats } from "@/components/progress/ProgressStats";
 import { ProgressChart } from "@/components/progress/ProgressChart";
 import { ProgressTable } from "@/components/progress/ProgressTable";
 import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 /**
  * Progreso por ejercicio: ?exercise=<id>. Sin parámetro, el primer ejercicio
@@ -38,23 +40,30 @@ async function ProgressView({ searchParams }: { searchParams: PageProps<"/progre
 
   return (
     <div className="space-y-4">
-      <ExercisePicker options={options} value={selected.id} />
+      <PageHeader title="Progreso" subtitle="Tu curva de fuerza, ejercicio por ejercicio." />
+      <div className="md:max-w-sm">
+        <ExercisePicker options={options} value={selected.id} />
+      </div>
 
       {points.length === 0 ? (
-        <Card className="space-y-1 text-center">
-          <p className="text-2xl">📈</p>
-          <p className="text-sm font-semibold text-slate-200">Sin registros de {selected.name}</p>
+        <Card className="flex flex-col items-center gap-2 py-8 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300">
+            <Icon name="trending" size={24} />
+          </span>
+          <p className="text-base font-semibold text-white">Sin registros de {selected.name}</p>
           <p className="text-xs text-slate-400">Registra series en Rutina y aquí verás tu curva de progreso.</p>
         </Card>
       ) : (
         <>
           <ProgressStats points={points} />
-          <Card>
-            <ProgressChart key={selected.id} points={points} />
-          </Card>
-          <Card>
-            <ProgressTable points={points} />
-          </Card>
+          <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-6 lg:space-y-0">
+            <Card>
+              <ProgressChart key={selected.id} points={points} />
+            </Card>
+            <Card>
+              <ProgressTable points={points} />
+            </Card>
+          </div>
         </>
       )}
     </div>
