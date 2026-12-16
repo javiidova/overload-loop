@@ -29,13 +29,19 @@ async function NutritionView({
 }: {
   searchParams: PageProps<"/nutrition">["searchParams"];
 }) {
+  // createClient() va PRIMERO: dentro llama a connection(), que le dice a Next
+  // "esto es por petición". Recién después podemos leer la hora (todayISO usa new Date()).
+  const supabase = await createClient();
   const { date: raw } = await searchParams;
   const today = todayISO();
   const date = isISODate(raw) ? raw : today;
 
-  const supabase = await createClient();
-  await ensureUserPlan(supabase);
-  const day = await getDayNutrition(supabase, date);
+  let day = await getDayNutrition(supabase, date);
+  // Semilla solo si falta el plan (primera visita): ahorra 3 consultas en cada clic.
+  if (!day.goal || day.meals.length === 0) {
+    await ensureUserPlan(supabase);
+    day = await getDayNutrition(supabase, date);
+  }
   const checkedIds = day.logs.flatMap((l) => (l.meal_item_id ? [l.meal_item_id] : []));
 
   return (

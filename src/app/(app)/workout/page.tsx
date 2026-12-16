@@ -22,15 +22,20 @@ export default function WorkoutPage({ searchParams }: PageProps<"/workout">) {
 }
 
 async function WorkoutView({ searchParams }: { searchParams: PageProps<"/workout">["searchParams"] }) {
+  // createClient() primero: su connection() habilita leer la hora (ver Nutrición).
+  const supabase = await createClient();
   const { date: rawDate, day: rawDay } = await searchParams;
   const today = todayISO();
   const date = isISODate(rawDate) ? rawDate : today;
   const dayNum = Number(rawDay);
   const dayOverride = Number.isInteger(dayNum) && dayNum >= 1 && dayNum <= 7 ? dayNum : null;
 
-  const supabase = await createClient();
-  await ensureUserPlan(supabase);
-  const w = await getWorkoutDay(supabase, date, dayOverride);
+  let w = await getWorkoutDay(supabase, date, dayOverride);
+  // Semilla solo si aún no tienes rutina (primera visita).
+  if (w.days.length === 0) {
+    await ensureUserPlan(supabase);
+    w = await getWorkoutDay(supabase, date, dayOverride);
+  }
 
   return (
     <div className="space-y-4">
