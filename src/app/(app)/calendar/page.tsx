@@ -1,10 +1,52 @@
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { isISODate, todayISO } from "@/lib/dates";
+import { isISOMonth, monthOf } from "@/lib/calendar";
+import { getDaySummary, getMonthDays } from "@/lib/queries/calendar";
+import { MonthCalendar } from "@/components/calendar/MonthCalendar";
+import { DaySummaryPanel } from "@/components/calendar/DaySummaryPanel";
 import { Card } from "@/components/ui/Card";
 
-/** Placeholder: el calendario llega en el Paso 5. */
-export default function CalendarPage() {
+/**
+ * Calendario: ?month=YYYY-MM elige el mes y ?date=YYYY-MM-DD el día del panel.
+ * Sin parámetros: el mes actual con hoy seleccionado.
+ */
+export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   return (
-    <Card className="text-center text-sm text-slate-400">
-      El calendario de constancia llega en el Paso 5.
-    </Card>
+    <Suspense fallback={<CalendarSkeleton />}>
+      <CalendarView searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function CalendarView({ searchParams }: { searchParams: PageProps<"/calendar">["searchParams"] }) {
+  // createClient() primero: su connection() habilita leer la hora.
+  const supabase = await createClient();
+  const { month: rawMonth, date: rawDate } = await searchParams;
+  const today = todayISO();
+
+  const month = isISOMonth(rawMonth) ? rawMonth : monthOf(isISODate(rawDate) ? rawDate : today);
+  // Día del panel: el elegido si cae en este mes; si no, hoy (o el 1 del mes si hoy no está en él).
+  const selected =
+    isISODate(rawDate) && monthOf(rawDate) === month ? rawDate : monthOf(today) === month ? today : `${month}-01`;
+
+  const days = await getMonthDays(supabase, month);
+  const summary = await getDaySummary(supabase, selected, days[selected] ?? null);
+
+  return (
+    <div className="space-y-4">
+      <MonthCalendar month={month} selected={selected} today={today} days={days} />
+      <DaySummaryPanel summary={summary} />
+    </div>
+  );
+}
+
+function CalendarSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      {[360, 140, 72].map((h) => (
+        <Card key={h} className="animate-pulse" style={{ height: h }} />
+      ))}
+    </div>
   );
 }
