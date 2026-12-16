@@ -30,7 +30,7 @@ export async function getExerciseHistory(supabase: SupabaseClient, exerciseId: s
   const { data, error } = await supabase
     .from("set_logs")
     // !inner = JOIN obligatorio: solo series con sesión (siempre la tienen).
-    .select("weight_kg, reps, session:workout_sessions!inner(session_date)")
+    .select("weight_kg, reps, reps_left, session:workout_sessions!inner(session_date)")
     .eq("exercise_id", exerciseId)
     .not("reps", "is", null);
   if (error) throw error;
@@ -38,7 +38,8 @@ export async function getExerciseHistory(supabase: SupabaseClient, exerciseId: s
   const rows = (data ?? []).map((r) => ({
     date: (r.session as unknown as { session_date: string }).session_date,
     weight_kg: r.weight_kg === null ? null : Number(r.weight_kg),
-    reps: r.reps as number,
+    // Unilateral: cuenta el lado más débil (si hiciste 10 y 8, tu serie vale 8).
+    reps: Math.min(r.reps as number, (r.reps_left as number | null) ?? (r.reps as number)),
   }));
   return historyByDate(rows);
 }
