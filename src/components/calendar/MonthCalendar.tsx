@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CalendarDay, ISODate } from "@/types/domain";
 import { formatMonth, monthGrid, shiftMonth, type ISOMonth } from "@/lib/calendar";
 import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
 
@@ -34,19 +35,19 @@ export function MonthCalendar({
           replace
           scroll={false}
           aria-label="Mes anterior"
-          className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-slate-300 active:bg-slate-700"
+          className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/5 active:scale-95"
         >
-          ◀
+          <Icon name="chevronLeft" />
         </Link>
-        <h2 className="text-sm font-bold capitalize text-slate-100">{formatMonth(month)}</h2>
+        <h2 className="text-base font-semibold capitalize text-white">{formatMonth(month)}</h2>
         <Link
           href={href(shiftMonth(month, 1))}
           replace
           scroll={false}
           aria-label="Mes siguiente"
-          className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-slate-300 active:bg-slate-700"
+          className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/5 active:scale-95"
         >
-          ▶
+          <Icon name="chevronRight" />
         </Link>
       </header>
 
@@ -76,14 +77,14 @@ export function MonthCalendar({
                   scroll={false}
                   aria-selected={isSelected}
                   aria-label={`${Number(date.slice(8))}${info?.has_food ? ", macros" : ""}${info?.has_workout ? ", entreno" : ""}`}
-                  className={`flex h-11 flex-col items-center justify-center rounded-xl text-xs font-semibold ${
+                  className={`flex h-11 flex-col items-center justify-center rounded-xl text-xs font-semibold md:h-16 md:text-sm ${
                     isSelected
-                      ? "bg-indigo-500 text-white"
+                      ? "bg-indigo-500 text-white shadow-lg shadow-indigo-500/25"
                       : isToday
                         ? "border border-indigo-400/60 text-indigo-200"
                         : isFuture
                           ? "text-slate-600"
-                          : "text-slate-300 active:bg-slate-800"
+                          : "text-slate-300 hover:bg-white/5 active:bg-white/10"
                   }`}
                 >
                   {Number(date.slice(8))}
@@ -100,7 +101,7 @@ export function MonthCalendar({
         ))}
       </div>
 
-      <footer className="flex items-center justify-between border-t border-slate-800 pt-2 text-[11px] text-slate-400">
+      <footer className="flex items-center justify-between border-t border-white/[0.06] pt-3 text-[11px] text-slate-400">
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-amber-400" /> Macros · {foodDays}
         </span>

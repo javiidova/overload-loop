@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 import type { ISODate, Meal } from "@/types/domain";
 import { toggleMeal, toggleMealItem } from "@/app/(app)/nutrition/actions";
 import { fmt } from "@/lib/macros";
 import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 
 type OptimisticAction = { type: "item"; id: string } | { type: "meal"; ids: string[] };
 
@@ -36,17 +38,24 @@ export function MealChecklist({
   });
 
   return (
-    <Card className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-bold text-slate-200">Plan de comidas</h2>
-        <span className="text-[11px] text-slate-500">Toca lo que comiste</span>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-base font-semibold text-white">Plan de comidas</h2>
+        <Link
+          href="/plan"
+          className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-indigo-300 hover:bg-white/5"
+        >
+          <Icon name="pencil" size={14} />
+          Editar plan
+        </Link>
       </div>
 
       {meals.map((meal) => {
         const ids = meal.items.map((i) => i.id);
-        const done = ids.length > 0 && ids.every((id) => checked.has(id));
+        const doneCount = ids.filter((id) => checked.has(id)).length;
+        const done = ids.length > 0 && doneCount === ids.length;
         return (
-          <section key={meal.id} className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950/50">
+          <Card key={meal.id} className="overflow-hidden p-0">
             <button
               type="button"
               onClick={() =>
@@ -55,16 +64,26 @@ export function MealChecklist({
                   await toggleMeal(date, meal.id);
                 })
               }
-              className="flex min-h-12 w-full items-center justify-between px-3 text-left active:bg-slate-800/60"
+              className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition active:bg-white/[0.03]"
             >
-              <span className={`text-sm font-semibold ${done ? "text-emerald-400" : "text-slate-200"}`}>
-                {done ? "✓ " : ""}
-                {meal.name}
+              <span className="min-w-0 flex-1">
+                <span className={`block text-sm font-semibold ${done ? "text-emerald-300" : "text-white"}`}>
+                  {meal.name}
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  {doneCount}/{ids.length} · {fmt(meal.items.reduce((a, i) => a + i.kcal, 0))} kcal
+                </span>
               </span>
-              <span className="text-[11px] text-indigo-300">{done ? "Desmarcar todo" : "Marcar todo"}</span>
+              <span
+                className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold ${
+                  done ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5 text-slate-300"
+                }`}
+              >
+                {done ? <><Icon name="check" size={14} /> Completa</> : "Marcar todo"}
+              </span>
             </button>
 
-            <ul className="divide-y divide-slate-800/60 border-t border-slate-800">
+            <ul className="divide-y divide-white/[0.04] border-t border-white/[0.06]">
               {meal.items.map((item) => {
                 const on = checked.has(item.id);
                 return (
@@ -79,30 +98,30 @@ export function MealChecklist({
                           await toggleMealItem(date, item.id);
                         })
                       }
-                      className="flex min-h-12 w-full items-center gap-3 px-3 text-left active:bg-slate-800/60"
+                      className="flex min-h-12 w-full items-center gap-3 px-4 text-left transition active:bg-white/[0.03]"
                     >
                       <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs ${
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition ${
                           on ? "border-emerald-400 bg-emerald-400 text-slate-950" : "border-slate-600"
                         }`}
                         aria-hidden
                       >
-                        {on ? "✓" : ""}
+                        {on && <Icon name="check" size={14} strokeWidth={3} />}
                       </span>
-                      <span className={`flex-1 text-sm ${on ? "text-slate-500 line-through" : "text-slate-200"}`}>
+                      <span className={`flex-1 text-sm transition ${on ? "text-slate-500 line-through" : "text-slate-200"}`}>
                         {item.name}
                       </span>
-                      <span className="text-[11px] text-slate-500">
-                        {fmt(item.kcal)} kcal · {fmt(item.protein_g)}P · {fmt(item.carbs_g)}C
+                      <span className="text-[11px] tabular-nums text-slate-500">
+                        {fmt(item.kcal)} kcal · {fmt(item.protein_g)}P
                       </span>
                     </button>
                   </li>
                 );
               })}
             </ul>
-          </section>
+          </Card>
         );
       })}
-    </Card>
+    </div>
   );
 }

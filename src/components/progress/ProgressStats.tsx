@@ -20,9 +20,9 @@ export function ProgressStats({ points }: { points: ProgressPoint[] }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-center">
+        <div key={t.label} className="rounded-2xl border border-white/[0.06] bg-slate-900/70 p-3 text-center">
           <span className="block text-[10px] text-slate-400">{t.label}</span>
-          <span className="block text-lg font-black text-slate-100">{t.value}</span>
+          <span className="block text-lg font-bold tracking-tight text-white">{t.value}</span>
           <span className="text-[10px] text-slate-500">{t.hint}</span>
         </div>
       ))}

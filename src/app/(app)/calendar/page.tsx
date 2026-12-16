@@ -6,6 +6,7 @@ import { getDaySummary, getMonthDays } from "@/lib/queries/calendar";
 import { MonthCalendar } from "@/components/calendar/MonthCalendar";
 import { DaySummaryPanel } from "@/components/calendar/DaySummaryPanel";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 /**
  * Calendario: ?month=YYYY-MM elige el mes y ?date=YYYY-MM-DD el día del panel.
@@ -35,8 +36,13 @@ async function CalendarView({ searchParams }: { searchParams: PageProps<"/calend
 
   return (
     <div className="space-y-4">
-      <MonthCalendar month={month} selected={selected} today={today} days={days} />
-      <DaySummaryPanel summary={summary} />
+      <PageHeader title="Calendario" subtitle="La constancia se ve en los puntos." />
+      <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:space-y-0">
+        <MonthCalendar month={month} selected={selected} today={today} days={days} />
+        <div className="lg:sticky lg:top-10">
+          <DaySummaryPanel summary={summary} />
+        </div>
+      </div>
     </div>
   );
 }
