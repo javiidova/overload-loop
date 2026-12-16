@@ -54,3 +54,60 @@ export interface DayNutrition {
   logs: FoodLog[];
   totals: Macros;
 }
+
+/* ----------------------------- Rutina (Paso 4) ----------------------------- */
+
+/** Ejercicio dentro de un día de rutina, con su prescripción (series y rango de reps). */
+export interface RoutineExercise {
+  id: string; // id de routine_exercises
+  exercise_id: string; // id del catálogo (exercises): clave para historial y Ghost Mode
+  name: string;
+  position: number;
+  sets: number;
+  min_reps: number;
+  max_reps: number;
+  rest_seconds: number;
+}
+
+/** Día de la rutina semanal (D1 PUSH ... D7 DESCANSO). */
+export interface RoutineDay {
+  id: string;
+  day_number: number;
+  name: string;
+  is_rest: boolean;
+  exercises: RoutineExercise[];
+}
+
+/** Una serie registrada (S1, S2...). weight/reps son null si aún no los escribes. */
+export interface SetLog {
+  exercise_id: string;
+  set_number: number;
+  weight_kg: number | null;
+  reps: number | null;
+  completed: boolean;
+}
+
+/** Lo que hiciste la última vez en este mismo día de rutina, por ejercicio. */
+export interface GhostExercise {
+  session_date: ISODate;
+  sets: { set_number: number; weight_kg: number | null; reps: number }[];
+}
+
+/** Resumen de constancia de la semana (lunes a domingo). */
+export interface WeekSummary {
+  week_start: ISODate;
+  workouts_done: number;
+  workouts_planned: number;
+  food_days: number;
+  days_elapsed: number;
+}
+
+/** Todo lo que necesita la pantalla de Rutina para una fecha. */
+export interface WorkoutDay {
+  date: ISODate;
+  days: Pick<RoutineDay, "id" | "day_number" | "name" | "is_rest">[];
+  day: RoutineDay | null;
+  sets: SetLog[];
+  ghost: Record<string, GhostExercise>;
+  week: WeekSummary;
+}
