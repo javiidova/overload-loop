@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GhostExercise, ISODate, RoutineDay, SetLog, WeekSummary, WorkoutDay } from "@/types/domain";
+import type { GhostExercise, ISODate, PendingDay, RoutineDay, SetLog, WeekSummary, WorkoutDay } from "@/types/domain";
 import { addDays, routineDayFor } from "@/lib/dates";
 
 /**
@@ -18,13 +18,8 @@ export async function getWorkoutDay(
 ): Promise<WorkoutDay> {
   const weekStart = addDays(date, 1 - routineDayFor(date));
 
-  const [daysRes, sessionRes, weekRes] = await Promise.all([
-    supabase
-      .from("routine_days")
-      .select(
-        "id, day_number, name, is_rest, exercises:routine_exercises(id, position, sets, min_reps, max_reps, rest_seconds, exercise:exercises(id, name))",
-      )
-      .order("day_number"),
+  const [days, sessionRes, weekRes, weekSessionsRes] = await Promise.all([
+    getRoutine(supabase),
     supabase.from("workout_sessions").select("id, routine_day_id").eq("session_date", date).maybeSingle(),
     // La vista calendar_days ya resume cada fecha: ¿hubo comida? ¿hubo entreno?
     supabase
@@ -32,33 +27,16 @@ export async function getWorkoutDay(
       .select("log_date, has_food, has_workout")
       .gte("log_date", weekStart)
       .lte("log_date", addDays(weekStart, 6)),
+    // Qué días de la rutina ya se entrenaron esta semana (en cualquier fecha).
+    supabase
+      .from("workout_sessions")
+      .select("session_date, routine_day_id")
+      .gte("session_date", weekStart)
+      .lte("session_date", addDays(weekStart, 6)),
   ]);
-  if (daysRes.error) throw daysRes.error;
   if (sessionRes.error) throw sessionRes.error;
   if (weekRes.error) throw weekRes.error;
-
-  const days: RoutineDay[] = (daysRes.data ?? []).map((d) => ({
-    id: d.id,
-    day_number: d.day_number,
-    name: d.name,
-    is_rest: d.is_rest,
-    exercises: (d.exercises ?? [])
-      .map((re) => {
-        // PostgREST devuelve la relación "muchos a uno" como objeto.
-        const ex = re.exercise as unknown as { id: string; name: string };
-        return {
-          id: re.id,
-          exercise_id: ex.id,
-          name: ex.name,
-          position: re.position,
-          sets: re.sets,
-          min_reps: re.min_reps,
-          max_reps: re.max_reps,
-          rest_seconds: re.rest_seconds,
-        };
-      })
-      .sort((a, b) => a.position - b.position),
-  }));
+  if (weekSessionsRes.error) throw weekSessionsRes.error;
 
   const session = sessionRes.data;
   const day =
@@ -81,8 +59,18 @@ export async function getWorkoutDay(
     days_elapsed: routineDayFor(date),
   };
 
+  // Días de entreno anteriores a hoy en la semana que no se hicieron en ninguna fecha.
+  // Si hoy ya hay sesión, no molestamos con el aviso.
+  const doneDayIds = new Set((weekSessionsRes.data ?? []).map((s) => s.routine_day_id));
+  const pending: PendingDay[] = session
+    ? []
+    : days
+        .filter((d) => !d.is_rest && d.day_number < routineDayFor(date) && !doneDayIds.has(d.id))
+        .map((d) => ({ day_number: d.day_number, name: d.name, date: addDays(weekStart, d.day_number - 1) }));
+
   return {
     date,
+    pending,
     days: days.map(({ id, day_number, name, is_rest }) => ({ id, day_number, name, is_rest })),
     day,
     sets,
@@ -94,7 +82,7 @@ export async function getWorkoutDay(
 async function getSets(supabase: SupabaseClient, sessionId: string): Promise<SetLog[]> {
   const { data, error } = await supabase
     .from("set_logs")
-    .select("exercise_id, set_number, weight_kg, reps, completed_at")
+    .select("exercise_id, set_number, weight_kg, reps, reps_left, completed_at")
     .eq("session_id", sessionId);
   if (error) throw error;
   return (data ?? []).map((s) => ({
@@ -102,6 +90,7 @@ async function getSets(supabase: SupabaseClient, sessionId: string): Promise<Set
     set_number: s.set_number,
     weight_kg: s.weight_kg === null ? null : Number(s.weight_kg),
     reps: s.reps,
+    reps_left: s.reps_left,
     completed: s.completed_at !== null,
   }));
 }
@@ -134,4 +123,50 @@ async function getGhost(
     });
   }
   return ghost;
+}
+
+/**
+ * Tu rutina completa: los 7 días con sus ejercicios ordenados.
+ * La usan la pantalla de entreno y el editor de rutina.
+ */
+export async function getRoutine(supabase: SupabaseClient): Promise<RoutineDay[]> {
+  const { data, error } = await supabase
+    .from("routine_days")
+    .select(
+      "id, day_number, name, is_rest, exercises:routine_exercises(id, position, sets, min_reps, max_reps, rest_seconds, is_unilateral, exercise:exercises(id, name, weight_step))",
+    )
+    .order("day_number");
+  if (error) throw error;
+
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    day_number: d.day_number,
+    name: d.name,
+    is_rest: d.is_rest,
+    exercises: (d.exercises ?? [])
+      .map((re) => {
+        // PostgREST devuelve la relación "muchos a uno" como objeto.
+        const ex = re.exercise as unknown as { id: string; name: string; weight_step: number | string | null };
+        return {
+          id: re.id,
+          exercise_id: ex.id,
+          name: ex.name,
+          position: re.position,
+          sets: re.sets,
+          min_reps: re.min_reps,
+          max_reps: re.max_reps,
+          rest_seconds: re.rest_seconds,
+          is_unilateral: re.is_unilateral ?? false,
+          weight_step: ex.weight_step === null ? null : Number(ex.weight_step),
+        };
+      })
+      .sort((a, b) => a.position - b.position),
+  }));
+}
+
+/** Nombres de tu catálogo de ejercicios (para autocompletar al añadir). */
+export async function getExerciseNames(supabase: SupabaseClient): Promise<string[]> {
+  const { data, error } = await supabase.from("exercises").select("name").order("name");
+  if (error) throw error;
+  return (data ?? []).map((e) => e.name as string);
 }

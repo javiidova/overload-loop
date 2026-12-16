@@ -15,7 +15,7 @@ export function DaySelector({
   activeId: string | null;
 }) {
   return (
-    <nav aria-label="Día de rutina" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <nav aria-label="Día de rutina" className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-7 md:gap-2 lg:grid-cols-4 md:overflow-visible md:px-0">
       {days.map((d) => {
         const active = d.id === activeId;
         return (
@@ -25,16 +25,16 @@ export function DaySelector({
             replace
             scroll={false}
             aria-current={active ? "true" : undefined}
-            className={`flex min-h-11 shrink-0 flex-col items-center justify-center rounded-xl border px-3 ${
+            className={`flex min-h-12 min-w-16 shrink-0 snap-start flex-col items-center justify-center rounded-xl border px-3 transition active:scale-95 ${
               active
-                ? "border-indigo-400 bg-indigo-500 text-white"
+                ? "border-indigo-400 bg-indigo-500 text-white shadow-lg shadow-indigo-500/25"
                 : d.is_rest
-                  ? "border-slate-800 bg-slate-900 text-slate-500"
-                  : "border-slate-700 bg-slate-900 text-slate-300"
+                  ? "border-white/[0.04] bg-slate-900/40 text-slate-500"
+                  : "border-white/[0.08] bg-slate-900/70 text-slate-300"
             }`}
           >
-            <span className="text-[10px] font-semibold opacity-80">D{d.day_number}</span>
-            <span className="text-[11px] font-bold">{d.is_rest ? "Descanso" : d.name}</span>
+            <span className="text-[10px] font-medium opacity-70">D{d.day_number}</span>
+            <span className="text-xs font-semibold">{d.is_rest ? "Descanso" : d.name}</span>
           </Link>
         );
       })}

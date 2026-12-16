@@ -67,6 +67,10 @@ export interface RoutineExercise {
   min_reps: number;
   max_reps: number;
   rest_seconds: number;
+  /** Se registra por lado: reps del brazo/pierna derecha e izquierda. */
+  is_unilateral: boolean;
+  /** Cuánto sube la máquina/mancuerna (kg). null = automático. Es del catálogo. */
+  weight_step: number | null;
 }
 
 /** Día de la rutina semanal (D1 PUSH ... D7 DESCANSO). */
@@ -84,6 +88,8 @@ export interface SetLog {
   set_number: number;
   weight_kg: number | null;
   reps: number | null;
+  /** Solo en ejercicios unilaterales: reps del lado izquierdo (`reps` = derecho). */
+  reps_left: number | null;
   completed: boolean;
 }
 
@@ -110,6 +116,14 @@ export interface WorkoutDay {
   sets: SetLog[];
   ghost: Record<string, GhostExercise>;
   week: WeekSummary;
+  /** Días de entreno de esta semana que quedaron sin hacer antes de `date`. */
+  pending: PendingDay[];
+}
+
+export interface PendingDay {
+  day_number: number;
+  name: string;
+  date: ISODate;
 }
 
 /* --------------------------- Calendario (Paso 5) --------------------------- */
