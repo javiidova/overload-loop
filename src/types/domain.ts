@@ -111,3 +111,22 @@ export interface WorkoutDay {
   ghost: Record<string, GhostExercise>;
   week: WeekSummary;
 }
+
+/* --------------------------- Calendario (Paso 5) --------------------------- */
+
+/** Un día del calendario: viene de la vista SQL calendar_days. */
+export interface CalendarDay {
+  log_date: ISODate;
+  has_food: boolean;
+  has_workout: boolean;
+  totals: Macros;
+  sets_done: number;
+}
+
+/** Panel de resumen del día elegido en el calendario. */
+export interface DaySummary {
+  date: ISODate;
+  day: CalendarDay | null;
+  goal: Goal | null;
+  routine: { day_number: number; name: string } | null;
+}
