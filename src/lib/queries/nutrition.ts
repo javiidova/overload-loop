@@ -14,7 +14,7 @@ export async function getDayNutrition(
     // La meta vigente ese día: la más reciente con valid_from <= fecha.
     supabase
       .from("user_goals")
-      .select("valid_from, kcal, protein_g, carbs_g")
+      .select("valid_from, kcal, protein_g, carbs_g, fat_g")
       .lte("valid_from", date)
       .order("valid_from", { ascending: false })
       .limit(1)
@@ -22,12 +22,12 @@ export async function getDayNutrition(
     // Bloques activos con sus ingredientes activos (join anidado de PostgREST).
     supabase
       .from("meals")
-      .select("id, name, position, items:meal_items(id, meal_id, name, kcal, protein_g, carbs_g, position, is_active)")
+      .select("id, name, position, items:meal_items(id, meal_id, name, kcal, protein_g, carbs_g, fat_g, position, is_active)")
       .eq("is_active", true)
       .order("position"),
     supabase
       .from("food_logs")
-      .select("id, log_date, source, meal_item_id, name, kcal, protein_g, carbs_g, created_at")
+      .select("id, log_date, source, meal_item_id, name, kcal, protein_g, carbs_g, fat_g, created_at")
       .eq("log_date", date)
       .order("created_at"),
   ]);
@@ -42,6 +42,7 @@ export async function getDayNutrition(
         kcal: Number(goalRes.data.kcal),
         protein_g: Number(goalRes.data.protein_g),
         carbs_g: Number(goalRes.data.carbs_g),
+        fat_g: goalRes.data.fat_g === null ? null : Number(goalRes.data.fat_g),
       }
     : null;
 
@@ -60,6 +61,7 @@ export async function getDayNutrition(
         kcal: Number(it.kcal),
         protein_g: Number(it.protein_g),
         carbs_g: Number(it.carbs_g),
+        fat_g: Number(it.fat_g ?? 0),
       })),
   }));
 
@@ -68,6 +70,7 @@ export async function getDayNutrition(
     kcal: Number(l.kcal),
     protein_g: Number(l.protein_g),
     carbs_g: Number(l.carbs_g),
+    fat_g: Number(l.fat_g ?? 0),
   }));
 
   return { date, goal, meals, logs, totals: sumMacros(logs) };

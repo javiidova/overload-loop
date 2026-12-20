@@ -8,7 +8,7 @@ import { monthRange, type ISOMonth } from "@/lib/calendar";
  * no cientos de food_logs y set_logs. Por eso el mes carga con una sola consulta.
  */
 
-const COLUMNS = "log_date, has_food, has_workout, total_kcal, total_protein_g, total_carbs_g, sets_done";
+const COLUMNS = "log_date, has_food, has_workout, total_kcal, total_protein_g, total_carbs_g, total_fat_g, sets_done";
 
 type Row = {
   log_date: string;
@@ -17,6 +17,7 @@ type Row = {
   total_kcal: number | string;
   total_protein_g: number | string;
   total_carbs_g: number | string;
+  total_fat_g: number | string | null;
   sets_done: number | string;
 };
 
@@ -25,7 +26,7 @@ function toDay(r: Row): CalendarDay {
     log_date: r.log_date,
     has_food: r.has_food,
     has_workout: r.has_workout,
-    totals: { kcal: Number(r.total_kcal), protein_g: Number(r.total_protein_g), carbs_g: Number(r.total_carbs_g) },
+    totals: { kcal: Number(r.total_kcal), protein_g: Number(r.total_protein_g), carbs_g: Number(r.total_carbs_g), fat_g: Number(r.total_fat_g ?? 0) },
     sets_done: Number(r.sets_done),
   };
 }
@@ -54,7 +55,7 @@ export async function getDaySummary(
   const [goalRes, sessionRes] = await Promise.all([
     supabase
       .from("user_goals")
-      .select("valid_from, kcal, protein_g, carbs_g")
+      .select("valid_from, kcal, protein_g, carbs_g, fat_g")
       .lte("valid_from", date)
       .order("valid_from", { ascending: false })
       .limit(1)
@@ -75,7 +76,7 @@ export async function getDaySummary(
     date,
     day,
     goal: g
-      ? { valid_from: g.valid_from, kcal: Number(g.kcal), protein_g: Number(g.protein_g), carbs_g: Number(g.carbs_g) }
+      ? { valid_from: g.valid_from, kcal: Number(g.kcal), protein_g: Number(g.protein_g), carbs_g: Number(g.carbs_g), fat_g: g.fat_g === null ? null : Number(g.fat_g) }
       : null,
     routine: day?.has_workout ? routine : null,
   };

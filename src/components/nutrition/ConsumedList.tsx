@@ -31,7 +31,7 @@ export function ConsumedList({ date, logs }: { date: ISODate; logs: FoodLog[] })
                   )}
                 </span>
                 <span className="text-[11px] text-slate-500">
-                  {fmt(log.kcal)} kcal · {fmt(log.protein_g)} P · {fmt(log.carbs_g)} C
+                  {fmt(log.kcal)} kcal · {fmt(log.protein_g)} P · {fmt(log.carbs_g)} C · {fmt(log.fat_g)} G
                 </span>
               </div>
               {/* .bind() fija los argumentos: el form solo dispara la acción. */}

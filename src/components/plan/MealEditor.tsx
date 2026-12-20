@@ -43,7 +43,7 @@ export function MealEditor({ meal }: { meal: Meal }) {
               <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 active:bg-white/[0.03]">
                 <span className="flex-1 text-sm text-slate-200">{item.name}</span>
                 <span className="text-[11px] text-slate-500">
-                  {fmt(item.kcal)} kcal · {fmt(item.protein_g)}P · {fmt(item.carbs_g)}C
+                  {fmt(item.kcal)} kcal · {fmt(item.protein_g)}P · {fmt(item.carbs_g)}C · {fmt(item.fat_g)}G
                 </span>
                 <Icon name="chevronRight" size={16} className="text-slate-500 transition group-open:rotate-90" />
               </summary>

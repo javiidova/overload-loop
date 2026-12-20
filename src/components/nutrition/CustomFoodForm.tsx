@@ -21,13 +21,14 @@ export function CustomFoodForm({ date }: { date: ISODate }) {
           <span className="flex-1 text-sm font-semibold text-white">Añadir alimento extra</span>
           <Icon name="chevronDown" size={18} className="text-slate-500 transition group-open:rotate-180" />
         </summary>
-        <form action={addCustomFood} className="grid grid-cols-3 gap-2 px-4 pb-4">
+        <form action={addCustomFood} className="grid grid-cols-4 gap-2 px-4 pb-4">
           <input type="hidden" name="date" value={date} />
-          <input name="name" required maxLength={80} placeholder="Ej. Plátano" aria-label="Nombre del alimento" className={`${inputCls} col-span-3`} />
+          <input name="name" required maxLength={80} placeholder="Ej. Plátano" aria-label="Nombre del alimento" className={`${inputCls} col-span-4`} />
           <input name="kcal" inputMode="decimal" placeholder="kcal" aria-label="Calorías" className={numCls} />
           <input name="protein_g" inputMode="decimal" placeholder="Prot. g" aria-label="Proteína en gramos" className={numCls} />
           <input name="carbs_g" inputMode="decimal" placeholder="Carbos g" aria-label="Carbohidratos en gramos" className={numCls} />
-          <SubmitButton className={`${primaryBtn} col-span-3`} pendingText="Agregando…">
+          <input name="fat_g" inputMode="decimal" placeholder="Grasas g" aria-label="Grasas en gramos" className={numCls} />
+          <SubmitButton className={`${primaryBtn} col-span-4`} pendingText="Agregando…">
             Agregar a este día
           </SubmitButton>
         </form>

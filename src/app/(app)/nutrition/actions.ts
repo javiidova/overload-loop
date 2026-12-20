@@ -35,7 +35,7 @@ export async function toggleMealItem(date: string, itemId: string) {
   } else {
     const { data: item, error } = await supabase
       .from("meal_items")
-      .select("id, name, kcal, protein_g, carbs_g")
+      .select("id, name, kcal, protein_g, carbs_g, fat_g")
       .eq("id", itemId)
       .single();
     if (error) throw error;
@@ -47,6 +47,7 @@ export async function toggleMealItem(date: string, itemId: string) {
       kcal: item.kcal,
       protein_g: item.protein_g,
       carbs_g: item.carbs_g,
+      fat_g: item.fat_g ?? 0,
     });
   }
   refresh();
@@ -59,7 +60,7 @@ export async function toggleMeal(date: string, mealId: string) {
 
   const { data: items, error } = await supabase
     .from("meal_items")
-    .select("id, name, kcal, protein_g, carbs_g")
+    .select("id, name, kcal, protein_g, carbs_g, fat_g")
     .eq("meal_id", mealId)
     .eq("is_active", true);
   if (error) throw error;
@@ -85,6 +86,7 @@ export async function toggleMeal(date: string, mealId: string) {
         kcal: i.kcal,
         protein_g: i.protein_g,
         carbs_g: i.carbs_g,
+        fat_g: i.fat_g ?? 0,
       }));
     await supabase.from("food_logs").insert(missing);
   }
@@ -111,6 +113,7 @@ export async function addCustomFood(formData: FormData) {
     kcal: num("kcal"),
     protein_g: num("protein_g"),
     carbs_g: num("carbs_g"),
+    fat_g: num("fat_g"),
   });
   if (error) throw error;
   refresh();

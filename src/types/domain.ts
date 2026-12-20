@@ -8,15 +8,17 @@
 /** Fecha sin hora en formato ISO: "2026-12-15". */
 export type ISODate = string;
 
-/** Los tres macros que controla la app. */
+/** Los macros que controla la app: calorías, proteína, carbos y grasas. */
 export interface Macros {
   kcal: number;
   protein_g: number;
   carbs_g: number;
+  fat_g: number;
 }
 
-/** Meta diaria vigente desde `valid_from`. */
-export interface Goal extends Macros {
+/** Meta diaria vigente desde `valid_from`. fat_g null = meta antigua, sin grasa definida. */
+export interface Goal extends Omit<Macros, "fat_g"> {
+  fat_g: number | null;
   valid_from: ISODate;
 }
 
@@ -79,6 +81,8 @@ export interface RoutineDay {
   day_number: number;
   name: string;
   is_rest: boolean;
+  /** Día "si puedo": si no lo haces, no aparece como pendiente. */
+  is_optional: boolean;
   exercises: RoutineExercise[];
 }
 
@@ -93,7 +97,10 @@ export interface SetLog {
   completed: boolean;
 }
 
-/** Lo que hiciste la última vez en este mismo día de rutina, por ejercicio. */
+/**
+ * Lo que hiciste la última vez en un ejercicio, en un modo (bilateral o unilateral).
+ * En WorkoutDay.ghost la clave es `exercise_id` (bilateral) o `exercise_id:uni` (unilateral).
+ */
 export interface GhostExercise {
   session_date: ISODate;
   sets: { set_number: number; weight_kg: number | null; reps: number }[];
@@ -111,7 +118,7 @@ export interface WeekSummary {
 /** Todo lo que necesita la pantalla de Rutina para una fecha. */
 export interface WorkoutDay {
   date: ISODate;
-  days: Pick<RoutineDay, "id" | "day_number" | "name" | "is_rest">[];
+  days: Pick<RoutineDay, "id" | "day_number" | "name" | "is_rest" | "is_optional">[];
   day: RoutineDay | null;
   sets: SetLog[];
   ghost: Record<string, GhostExercise>;
@@ -147,6 +154,12 @@ export interface DaySummary {
 
 /* ---------------------------- Progreso (Paso 6) ---------------------------- */
 
+/** Historial de un ejercicio separado por modo: a 2 manos y a 1 mano no se comparan. */
+export interface ExerciseHistory {
+  bilateral: ProgressPoint[];
+  unilateral: ProgressPoint[];
+}
+
 /** Un punto del historial de un ejercicio: lo mejor que hiciste ese día. */
 export interface ProgressPoint {
   date: ISODate;
@@ -155,4 +168,22 @@ export interface ProgressPoint {
   e1rm: number; // 1RM estimado (fórmula de Epley), el mejor del día
   volume: number; // Σ kg × reps de todas las series
   sets: number;
+}
+
+/* ------------------------------ Peso y objetivo ------------------------------ */
+
+export type GoalType = "maintain" | "bulk" | "cut";
+
+/** Datos para estimar tus calorías. Se guarda el año de nacimiento para que la edad se actualice sola. */
+export interface BodyProfile {
+  height_cm: number;
+  birth_year: number;
+  sex: "male" | "female";
+  activity: "sedentary" | "light" | "moderate" | "active" | "very_active";
+  goal: GoalType;
+}
+
+export interface BodyWeight {
+  log_date: ISODate;
+  weight_kg: number;
 }

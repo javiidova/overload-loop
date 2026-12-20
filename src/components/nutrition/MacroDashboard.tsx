@@ -5,7 +5,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 
 /**
  * Resumen del día contra la meta. La cifra principal (kcal) va grande con un
- * anillo de progreso; proteína y carbos como barras debajo.
+ * anillo de progreso; proteína, carbos y grasas como barras debajo.
  * Solo muestra: recibe todo por props.
  */
 export function MacroDashboard({ totals, goal }: { totals: Macros; goal: Goal | null }) {
@@ -30,9 +30,10 @@ export function MacroDashboard({ totals, goal }: { totals: Macros; goal: Goal | 
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-2">
         <MacroBar label="Proteína" current={totals.protein_g} target={goal?.protein_g ?? 0} color="bg-indigo-400" />
         <MacroBar label="Carbos" current={totals.carbs_g} target={goal?.carbs_g ?? 0} color="bg-emerald-400" />
+        <MacroBar label="Grasas" current={totals.fat_g} target={goal?.fat_g ?? 0} color="bg-amber-300" />
       </div>
     </Card>
   );
@@ -40,14 +41,12 @@ export function MacroDashboard({ totals, goal }: { totals: Macros; goal: Goal | 
 
 function MacroBar({ label, current, target, color }: { label: string; current: number; target: number; color: string }) {
   return (
-    <div className="rounded-xl bg-white/[0.03] p-3">
-      <div className="flex items-baseline justify-between">
-        <span className="text-xs text-slate-400">{label}</span>
-        <span className="text-sm font-semibold text-white">
-          {fmt(current)}
-          <span className="text-[11px] font-normal text-slate-500"> / {fmt(target)} g</span>
-        </span>
-      </div>
+    <div className="rounded-xl bg-white/[0.03] p-2.5">
+      <span className="block text-[11px] text-slate-400">{label}</span>
+      <span className="block text-sm font-semibold text-white">
+        {fmt(current)}
+        <span className="text-[11px] font-normal text-slate-500"> / {target > 0 ? `${fmt(target)} g` : "—"}</span>
+      </span>
       <ProgressBar percent={percentOf(current, target)} colorClass={color} label={label} />
     </div>
   );

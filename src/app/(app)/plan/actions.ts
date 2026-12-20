@@ -37,13 +37,14 @@ export async function saveGoal(formData: FormData) {
   const kcal = num(formData.get("kcal"), 20000);
   const protein_g = num(formData.get("protein_g"), 2000);
   const carbs_g = num(formData.get("carbs_g"), 2000);
-  if (!kcal || protein_g === null || carbs_g === null) throw new Error("Valores inválidos");
+  const fat_g = num(formData.get("fat_g"), 1000);
+  if (!kcal || protein_g === null || carbs_g === null || fat_g === null) throw new Error("Valores inválidos");
 
   const supabase = await createClient();
   // Si ya cambiaste la meta hoy, se actualiza esa misma versión (unique user_id + valid_from).
   const { error } = await supabase
     .from("user_goals")
-    .upsert({ valid_from: todayISO(), kcal, protein_g, carbs_g }, { onConflict: "user_id,valid_from" });
+    .upsert({ valid_from: todayISO(), kcal, protein_g, carbs_g, fat_g }, { onConflict: "user_id,valid_from" });
   if (error) throw error;
   refresh();
 }
@@ -56,13 +57,14 @@ export async function saveMealItem(formData: FormData) {
   const kcal = num(formData.get("kcal"), 10000);
   const protein_g = num(formData.get("protein_g"), 1000);
   const carbs_g = num(formData.get("carbs_g"), 1000);
-  if (!meal_id || !name || kcal === null || protein_g === null || carbs_g === null) {
+  const fat_g = num(formData.get("fat_g"), 1000);
+  if (!meal_id || !name || kcal === null || protein_g === null || carbs_g === null || fat_g === null) {
     throw new Error("Datos inválidos");
   }
 
   const supabase = await createClient();
   if (id) {
-    const { error } = await supabase.from("meal_items").update({ name, kcal, protein_g, carbs_g }).eq("id", id);
+    const { error } = await supabase.from("meal_items").update({ name, kcal, protein_g, carbs_g, fat_g }).eq("id", id);
     if (error) throw error;
   } else {
     const { count } = await supabase
@@ -71,7 +73,7 @@ export async function saveMealItem(formData: FormData) {
       .eq("meal_id", meal_id);
     const { error } = await supabase
       .from("meal_items")
-      .insert({ meal_id, name, kcal, protein_g, carbs_g, position: count ?? 0 });
+      .insert({ meal_id, name, kcal, protein_g, carbs_g, fat_g, position: count ?? 0 });
     if (error) throw error;
   }
   refresh();

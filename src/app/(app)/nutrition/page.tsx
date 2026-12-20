@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { isISODate, todayISO } from "@/lib/dates";
 import { ensureUserPlan } from "@/lib/seed";
@@ -9,6 +10,7 @@ import { MealChecklist } from "@/components/nutrition/MealChecklist";
 import { CustomFoodForm } from "@/components/nutrition/CustomFoodForm";
 import { ConsumedList } from "@/components/nutrition/ConsumedList";
 import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 /**
@@ -47,7 +49,19 @@ async function NutritionView({
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Macros" subtitle="Lo que comes hoy construye lo que levantas mañana." />
+      <PageHeader
+        title="Macros"
+        subtitle="Lo que comes hoy construye lo que levantas mañana."
+        action={
+          <Link
+            href="/body"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-indigo-300 hover:bg-white/5"
+          >
+            <Icon name="target" size={14} />
+            Peso y objetivo
+          </Link>
+        }
+      />
       {/* Escritorio: resumen a la izquierda (fijo) y comidas a la derecha. */}
       <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
         <aside className="space-y-4 lg:sticky lg:top-10">

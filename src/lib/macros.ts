@@ -2,7 +2,7 @@ import type { Macros } from "@/types/domain";
 
 /** Lógica pura de macros: sin React ni Supabase, fácil de probar. */
 
-export const ZERO_MACROS: Macros = { kcal: 0, protein_g: 0, carbs_g: 0 };
+export const ZERO_MACROS: Macros = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
 
 /** Suma los macros de una lista. Postgres devuelve `numeric` como texto, por eso Number(). */
 export function sumMacros(items: Macros[]): Macros {
@@ -11,6 +11,7 @@ export function sumMacros(items: Macros[]): Macros {
       kcal: acc.kcal + Number(it.kcal),
       protein_g: acc.protein_g + Number(it.protein_g),
       carbs_g: acc.carbs_g + Number(it.carbs_g),
+      fat_g: acc.fat_g + Number(it.fat_g ?? 0),
     }),
     { ...ZERO_MACROS },
   );
