@@ -10,7 +10,8 @@ import { isISODate } from "@/lib/dates";
  * 1. Se asegura de que exista la sesión del día (upsert por user_id + fecha).
  * 2. Hace upsert de la serie por (sesión, ejercicio, número de serie):
  *    escribir de nuevo en la misma serie la actualiza, no la duplica.
- *    En ejercicios unilaterales también guarda reps_left (lado izquierdo).
+ *    En ejercicios unilaterales también guarda reps_left (lado izquierdo)
+ *    y marca la serie como unilateral (is_unilateral) para no mezclar historiales.
  * 3. `completed` = tocaste ✓ → guardamos completed_at (y el cliente arranca el descanso).
  */
 
@@ -25,6 +26,8 @@ export interface SaveSetInput {
   reps: number | null;
   /** Solo unilaterales: lado izquierdo (`reps` es el derecho). */
   repsLeft?: number | null;
+  /** Cómo hiciste la serie: true = a una mano/pierna. Separa el historial por modo. */
+  unilateral?: boolean;
   completed: boolean;
   /**
    * Hora real en que tocaste ✓ (ISO). La manda el cliente para que una serie
@@ -60,6 +63,7 @@ export async function saveSet(input: SaveSetInput) {
       weight_kg: weightKg,
       reps,
       reps_left: repsLeft,
+      is_unilateral: input.unilateral === true || repsLeft !== null,
       completed_at: completed ? completedAtOrNow(input.completedAt) : null,
     },
     { onConflict: "session_id,exercise_id,set_number" },

@@ -21,16 +21,20 @@ const REC_STYLE: Record<RecommendationKind, { icon: IconName; cls: string }> = {
 export function ExerciseCard({
   exercise,
   sets,
-  ghost,
+  ghost: ghostBilateral,
+  ghostUnilateral,
   onSave,
   onSetCompleted,
 }: {
   exercise: RoutineExercise;
   sets: SetLog[];
+  /** Última vez a 2 manos. */
   ghost: GhostExercise | undefined;
+  /** Última vez a 1 mano. */
+  ghostUnilateral: GhostExercise | undefined;
   onSave: (
     setNumber: number,
-    v: { weightKg: number | null; reps: number | null; repsLeft: number | null; completed: boolean },
+    v: { weightKg: number | null; reps: number | null; repsLeft: number | null; unilateral: boolean; completed: boolean },
   ) => Promise<void>;
   onSetCompleted: (restSeconds: number) => void;
 }) {
@@ -38,9 +42,11 @@ export function ExerciseCard({
   const doneCount = sets.filter((s) => s.completed).length;
   const complete = doneCount >= exercise.sets;
   const numbers = Array.from({ length: exercise.sets }, (_, i) => i + 1);
-  const rec = recommend(exercise, ghost);
   // Optimista: el interruptor cambia al instante y se guarda en segundo plano.
   const [unilateral, setUnilateralOptimistic] = useOptimistic(exercise.is_unilateral);
+  // Solo se compara contra el mismo modo: 15 kg a una mano no es "bajar" desde 47 kg a dos.
+  const ghost = unilateral ? ghostUnilateral : ghostBilateral;
+  const rec = recommend(exercise, ghost);
   const [, startTransition] = useTransition();
   function toggleUnilateral(next: boolean) {
     if (next === unilateral) return;
@@ -95,12 +101,12 @@ export function ExerciseCard({
         </div>
       </header>
 
-      {/* Ghost Mode: la última vez en este mismo día de rutina */}
+      {/* Ghost Mode: la última vez que hiciste este ejercicio en este mismo modo */}
       {ghost && (
         <p className="mb-2 flex items-center gap-2 text-xs text-slate-400">
           <Icon name="history" size={14} className="shrink-0 text-slate-500" />
           <span>
-            Semana pasada: <span className="font-semibold text-slate-200">{ghostLabel(ghost)}</span>
+            {unilateral ? "Última vez (a 1 mano)" : "Última vez"}: <span className="font-semibold text-slate-200">{ghostLabel(ghost)}</span>
           </span>
         </p>
       )}
@@ -166,7 +172,7 @@ export function ExerciseCard({
               ghost={ghostSet}
               suggestedKg={suggestedKg}
               targetReps={rec.target_reps[n - 1] ?? null}
-              onSave={(v) => onSave(n, v)}
+              onSave={(v) => onSave(n, { ...v, unilateral })}
               onCompleted={() => onSetCompleted(exercise.rest_seconds)}
             />
             </Fragment>

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ProgressPoint } from "@/types/domain";
+import type { ExerciseHistory } from "@/types/domain";
 import { historyByDate } from "@/lib/progression";
 
 /**
@@ -25,21 +25,29 @@ export async function getExerciseOptions(supabase: SupabaseClient) {
     .sort((a, b) => Number(b.logged > 0) - Number(a.logged > 0) || a.name.localeCompare(b.name, "es"));
 }
 
-/** Historial completo de un ejercicio, un punto por día entrenado. */
-export async function getExerciseHistory(supabase: SupabaseClient, exerciseId: string): Promise<ProgressPoint[]> {
+/**
+ * Historial completo de un ejercicio, un punto por día entrenado,
+ * separado por modo: a 2 manos (bilateral) y a 1 mano (unilateral).
+ * Así pasar de 47 kg con dos brazos a 15 kg con uno no parece un retroceso.
+ */
+export async function getExerciseHistory(supabase: SupabaseClient, exerciseId: string): Promise<ExerciseHistory> {
   const { data, error } = await supabase
     .from("set_logs")
     // !inner = JOIN obligatorio: solo series con sesión (siempre la tienen).
-    .select("weight_kg, reps, reps_left, session:workout_sessions!inner(session_date)")
+    .select("weight_kg, reps, reps_left, is_unilateral, session:workout_sessions!inner(session_date)")
     .eq("exercise_id", exerciseId)
     .not("reps", "is", null);
   if (error) throw error;
 
   const rows = (data ?? []).map((r) => ({
+    unilateral: r.is_unilateral === true,
     date: (r.session as unknown as { session_date: string }).session_date,
     weight_kg: r.weight_kg === null ? null : Number(r.weight_kg),
     // Unilateral: cuenta el lado más débil (si hiciste 10 y 8, tu serie vale 8).
     reps: Math.min(r.reps as number, (r.reps_left as number | null) ?? (r.reps as number)),
   }));
-  return historyByDate(rows);
+  return {
+    bilateral: historyByDate(rows.filter((r) => !r.unilateral)),
+    unilateral: historyByDate(rows.filter((r) => r.unilateral)),
+  };
 }

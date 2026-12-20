@@ -49,7 +49,7 @@ async function WorkoutView({ searchParams }: { searchParams: PageProps<"/workout
           w.day
             ? w.day.is_rest
               ? `D${w.day.day_number} · Descanso`
-              : `D${w.day.day_number} · ${w.day.name} · ${w.day.exercises.length} ejercicios`
+              : `D${w.day.day_number} · ${w.day.name} · ${w.day.exercises.length} ejercicios${w.day.is_optional ? " · opcional" : ""}`
             : undefined
         }
         action={

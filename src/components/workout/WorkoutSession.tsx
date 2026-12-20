@@ -60,6 +60,7 @@ export function WorkoutSession({
             exercise={ex}
             sets={merged.filter((s) => s.exercise_id === ex.exercise_id)}
             ghost={ghost[ex.exercise_id]}
+            ghostUnilateral={ghost[`${ex.exercise_id}:uni`]}
             onSave={(setNumber, v) =>
               sync.save({ date, routineDayId: day.id, exerciseId: ex.exercise_id, setNumber, ...v })
             }

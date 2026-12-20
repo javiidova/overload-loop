@@ -54,24 +54,25 @@ export async function getWorkoutDay(
   const week: WeekSummary = {
     week_start: weekStart,
     workouts_done: weekRows.filter((r) => r.has_workout).length,
-    workouts_planned: days.filter((d) => !d.is_rest).length,
+    workouts_planned: days.filter((d) => !d.is_rest && !d.is_optional).length,
     food_days: weekRows.filter((r) => r.has_food).length,
     days_elapsed: routineDayFor(date),
   };
 
   // Días de entreno anteriores a hoy en la semana que no se hicieron en ninguna fecha.
+  // Los opcionales (ej. pull suave en casa) no cuentan como pendientes.
   // Si hoy ya hay sesión, no molestamos con el aviso.
   const doneDayIds = new Set((weekSessionsRes.data ?? []).map((s) => s.routine_day_id));
   const pending: PendingDay[] = session
     ? []
     : days
-        .filter((d) => !d.is_rest && d.day_number < routineDayFor(date) && !doneDayIds.has(d.id))
+        .filter((d) => !d.is_rest && !d.is_optional && d.day_number < routineDayFor(date) && !doneDayIds.has(d.id))
         .map((d) => ({ day_number: d.day_number, name: d.name, date: addDays(weekStart, d.day_number - 1) }));
 
   return {
     date,
     pending,
-    days: days.map(({ id, day_number, name, is_rest }) => ({ id, day_number, name, is_rest })),
+    days: days.map(({ id, day_number, name, is_rest, is_optional }) => ({ id, day_number, name, is_rest, is_optional })),
     day,
     sets,
     ghost,
@@ -95,7 +96,10 @@ async function getSets(supabase: SupabaseClient, sessionId: string): Promise<Set
   }));
 }
 
-/** Ghost Mode: llama a la función SQL get_ghost_sets y agrupa por ejercicio. */
+/**
+ * Ghost Mode: llama a la función SQL get_ghost_sets y agrupa por ejercicio y modo.
+ * Clave: `exercise_id` para series a 2 manos, `exercise_id:uni` para series a 1 mano.
+ */
 async function getGhost(
   supabase: SupabaseClient,
   routineDayId: string,
@@ -110,13 +114,15 @@ async function getGhost(
   const ghost: Record<string, GhostExercise> = {};
   for (const row of (data ?? []) as {
     exercise_id: string;
+    is_unilateral: boolean | null;
     session_date: string;
     set_number: number;
     weight_kg: number | string | null;
     reps: number;
   }[]) {
-    ghost[row.exercise_id] ??= { session_date: row.session_date, sets: [] };
-    ghost[row.exercise_id].sets.push({
+    const key = row.is_unilateral ? `${row.exercise_id}:uni` : row.exercise_id;
+    ghost[key] ??= { session_date: row.session_date, sets: [] };
+    ghost[key].sets.push({
       set_number: row.set_number,
       weight_kg: row.weight_kg === null ? null : Number(row.weight_kg),
       reps: row.reps,
@@ -133,7 +139,7 @@ export async function getRoutine(supabase: SupabaseClient): Promise<RoutineDay[]
   const { data, error } = await supabase
     .from("routine_days")
     .select(
-      "id, day_number, name, is_rest, exercises:routine_exercises(id, position, sets, min_reps, max_reps, rest_seconds, is_unilateral, exercise:exercises(id, name, weight_step))",
+      "id, day_number, name, is_rest, is_optional, exercises:routine_exercises(id, position, sets, min_reps, max_reps, rest_seconds, is_unilateral, exercise:exercises(id, name, weight_step))",
     )
     .order("day_number");
   if (error) throw error;
@@ -143,6 +149,7 @@ export async function getRoutine(supabase: SupabaseClient): Promise<RoutineDay[]
     day_number: d.day_number,
     name: d.name,
     is_rest: d.is_rest,
+    is_optional: d.is_optional ?? false,
     exercises: (d.exercises ?? [])
       .map((re) => {
         // PostgREST devuelve la relación "muchos a uno" como objeto.

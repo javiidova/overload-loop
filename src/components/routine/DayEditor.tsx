@@ -36,6 +36,13 @@ export function DayEditor({ day, catalog }: { day: RoutineDay; catalog: string[]
             </span>
             <input name="is_rest" type="checkbox" defaultChecked={day.is_rest} className="h-5 w-5 accent-indigo-500" />
           </label>
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl bg-white/[0.03] px-3">
+            <span className="text-sm text-slate-200">
+              Día opcional
+              <span className="block text-[11px] text-slate-500">Si no lo haces, no sale como pendiente.</span>
+            </span>
+            <input name="is_optional" type="checkbox" defaultChecked={day.is_optional} className="h-5 w-5 accent-indigo-500" />
+          </label>
           <SubmitButton className={`${secondaryBtn} w-full`}>Guardar día</SubmitButton>
         </form>
       </Card>

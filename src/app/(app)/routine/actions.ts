@@ -34,15 +34,16 @@ function step(v: FormDataEntryValue | null): number | null {
   return Math.max(0.25, Math.round(n * 4) / 4);
 }
 
-/** Renombra un día o lo marca como descanso. */
+/** Renombra un día o lo marca como descanso u opcional. */
 export async function saveDay(formData: FormData) {
   const id = uuid(formData.get("id"));
   const name = String(formData.get("name") ?? "").trim().slice(0, 40).toUpperCase();
   const is_rest = formData.get("is_rest") === "on";
+  const is_optional = !is_rest && formData.get("is_optional") === "on";
   if (!name) throw new Error("Nombre inválido");
 
   const supabase = await createClient();
-  const { error } = await supabase.from("routine_days").update({ name, is_rest }).eq("id", id);
+  const { error } = await supabase.from("routine_days").update({ name, is_rest, is_optional }).eq("id", id);
   if (error) throw error;
   refresh();
 }
