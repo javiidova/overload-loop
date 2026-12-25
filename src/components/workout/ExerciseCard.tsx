@@ -45,7 +45,9 @@ export function ExerciseCard({
   // Optimista: el interruptor cambia al instante y se guarda en segundo plano.
   const [unilateral, setUnilateralOptimistic] = useOptimistic(exercise.is_unilateral);
   // Solo se compara contra el mismo modo: 15 kg a una mano no es "bajar" desde 47 kg a dos.
-  const ghost = unilateral ? ghostUnilateral : ghostBilateral;
+  const last = unilateral ? ghostUnilateral : ghostBilateral;
+  // Y en máquinas, solo contra el mismo gimnasio: lo del otro queda como referencia.
+  const ghost = last?.other_gym ? undefined : last;
   const rec = recommend(exercise, ghost);
   const [, startTransition] = useTransition();
   function toggleUnilateral(next: boolean) {
@@ -111,12 +113,21 @@ export function ExerciseCard({
         </p>
       )}
 
+      {last?.other_gym && (
+        <p className="mb-2 flex items-center gap-2 text-xs text-slate-500">
+          <Icon name="history" size={14} className="shrink-0" />
+          <span>
+            Referencia de {last.gym_name ?? "otro gimnasio"}: {ghostLabel(last)}
+          </span>
+        </p>
+      )}
+
       {/* Recomendación de hoy */}
       <div className={`mb-3 flex gap-2.5 rounded-xl border px-3 py-2 ${style.cls}`}>
         <Icon name={style.icon} size={16} className="mt-0.5 shrink-0" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold">{rec.title}</p>
-          <p className="text-[11px] leading-snug opacity-80">{rec.reason}</p>
+          <p className="text-sm font-semibold">{last?.other_gym ? "Primera vez en este gimnasio" : rec.title}</p>
+          <p className="text-[11px] leading-snug opacity-80">{last?.other_gym ? `Es otra máquina, así que el peso puede cambiar. ${rec.reason}` : rec.reason}</p>
         </div>
       </div>
 

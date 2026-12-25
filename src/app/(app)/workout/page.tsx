@@ -4,6 +4,7 @@ import { isISODate, todayISO } from "@/lib/dates";
 import { ensureUserPlan } from "@/lib/seed";
 import { getWorkoutDay } from "@/lib/queries/workout";
 import { DatePicker } from "@/components/layout/DatePicker";
+import { GymPicker } from "@/components/workout/GymPicker";
 import { DaySelector } from "@/components/workout/DaySelector";
 import { WeekSummaryCard } from "@/components/workout/WeekSummaryCard";
 import { WorkoutSession } from "@/components/workout/WorkoutSession";
@@ -66,6 +67,7 @@ async function WorkoutView({ searchParams }: { searchParams: PageProps<"/workout
       <div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
       <aside className="space-y-4 lg:sticky lg:top-10">
         <DatePicker date={date} today={today} />
+        <GymPicker date={date} gyms={w.gyms} activeId={w.gym_id} />
         <WeekSummaryCard week={w.week} />
         <DaySelector date={date} days={w.days} activeId={w.day?.id ?? null} />
       </aside>

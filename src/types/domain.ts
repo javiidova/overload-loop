@@ -73,6 +73,15 @@ export interface RoutineExercise {
   is_unilateral: boolean;
   /** Cuánto sube la máquina/mancuerna (kg). null = automático. Es del catálogo. */
   weight_step: number | null;
+  /** Máquina o polea: historial por gimnasio. false = mancuernas, barra libre o peso corporal. Es del catálogo. */
+  per_gym: boolean;
+}
+
+/** Gimnasio donde entrenas. Solo uno es el actual. */
+export interface Gym {
+  id: string;
+  name: string;
+  is_current: boolean;
 }
 
 /** Día de la rutina semanal (D1 PUSH ... D7 DESCANSO). */
@@ -103,6 +112,9 @@ export interface SetLog {
  */
 export interface GhostExercise {
   session_date: ISODate;
+  /** true = nunca lo hiciste en este gimnasio: es solo una referencia, no se compara contra esto. */
+  other_gym: boolean;
+  gym_name: string | null;
   sets: { set_number: number; weight_kg: number | null; reps: number }[];
 }
 
@@ -123,6 +135,9 @@ export interface WorkoutDay {
   sets: SetLog[];
   ghost: Record<string, GhostExercise>;
   week: WeekSummary;
+  gyms: Gym[];
+  /** Gimnasio de la sesión de esta fecha o, si aún no hay, el actual. */
+  gym_id: string | null;
   /** Días de entreno de esta semana que quedaron sin hacer antes de `date`. */
   pending: PendingDay[];
 }
@@ -154,8 +169,10 @@ export interface DaySummary {
 
 /* ---------------------------- Progreso (Paso 6) ---------------------------- */
 
-/** Historial de un ejercicio separado por modo: a 2 manos y a 1 mano no se comparan. */
+/** Historial de un ejercicio en un gimnasio (o en todos, si no depende de la máquina), separado por modo. */
 export interface ExerciseHistory {
+  /** null = historial compartido entre gimnasios, o sesiones sin gimnasio. */
+  gym: { id: string; name: string } | null;
   bilateral: ProgressPoint[];
   unilateral: ProgressPoint[];
 }

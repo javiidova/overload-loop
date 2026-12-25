@@ -86,6 +86,7 @@ export function DayEditor({ day, catalog }: { day: RoutineDay; catalog: string[]
                       </div>
                       <WeightStepField value={ex.weight_step} />
                       <UnilateralToggle checked={ex.is_unilateral} />
+                      <PerGymToggle checked={ex.per_gym} />
                       <SubmitButton className={`${primaryBtn} w-full`}>Guardar cambios</SubmitButton>
                     </form>
                     <form action={removeRoutineExercise.bind(null, ex.id)}>
@@ -143,6 +144,7 @@ export function DayEditor({ day, catalog }: { day: RoutineDay; catalog: string[]
             <NumField name="max_reps" label="Reps máx" value={12} />
           </div>
           <UnilateralToggle checked={false} />
+          <PerGymToggle checked />
           <SubmitButton className={`${primaryBtn} w-full`} pendingText="Añadiendo…">
             Añadir a {day.name}
           </SubmitButton>
@@ -186,6 +188,19 @@ function UnilateralToggle({ checked }: { checked: boolean }) {
         <span className="block text-[11px] text-slate-500">Reps por separado: derecho e izquierdo</span>
       </span>
       <input name="is_unilateral" type="checkbox" defaultChecked={checked} className="h-5 w-5 accent-indigo-500" />
+    </label>
+  );
+}
+
+/** Máquina o polea: el peso cambia según el gimnasio, así que el historial se separa. */
+function PerGymToggle({ checked }: { checked: boolean }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl bg-white/[0.03] px-3 py-1.5">
+      <span className="text-sm text-slate-200">
+        Máquina o polea
+        <span className="block text-[11px] text-slate-500">Historial por gimnasio. Desmárcalo en mancuernas o peso corporal</span>
+      </span>
+      <input name="per_gym" type="checkbox" defaultChecked={checked} className="h-5 w-5 shrink-0 accent-indigo-500" />
     </label>
   );
 }

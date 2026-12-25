@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { isISODate } from "@/lib/dates";
+import { isISODate, todayISO } from "@/lib/dates";
 
 /**
  * Server Action del módulo de Rutina: guarda UNA serie.
@@ -101,4 +101,44 @@ export async function setUnilateral(routineExerciseId: string, isUnilateral: boo
     .eq("id", routineExerciseId);
   if (error) throw error;
   refresh();
+}
+
+/**
+ * Elige el gimnasio desde Rutina. Cambia el de la sesión de esa fecha y, si
+ * estás en hoy (o esa fecha aún no tiene sesión), también tu gimnasio actual.
+ */
+export async function chooseGym(date: string, gymId: string) {
+  if (!isISODate(date)) throw new Error("Fecha inválida");
+  if (!UUID_RE.test(gymId)) throw new Error("Id inválido");
+  const supabase = await createClient();
+
+  const { data: updated, error } = await supabase
+    .from("workout_sessions")
+    .update({ gym_id: gymId })
+    .eq("session_date", date)
+    .select("id");
+  if (error) throw error;
+
+  if (date === todayISO() || updated.length === 0) {
+    const { error: cError } = await supabase.rpc("set_current_gym", { p_gym_id: gymId });
+    if (cError) throw cError;
+  }
+  refresh();
+}
+
+/** Agrega un gimnasio (o reutiliza el que ya tiene ese nombre) y lo elige. */
+export async function addGym(date: string, formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+  if (!name) return;
+  const supabase = await createClient();
+
+  const { data: gyms, error } = await supabase.from("gyms").select("id, name");
+  if (error) throw error;
+  let id = gyms.find((g) => g.name.toLowerCase() === name.toLowerCase())?.id as string | undefined;
+  if (!id) {
+    const { data, error: iError } = await supabase.from("gyms").insert({ name }).select("id").single();
+    if (iError) throw iError;
+    id = data.id as string;
+  }
+  await chooseGym(date, id);
 }

@@ -1,4 +1,4 @@
-import type { GhostExercise, ProgressPoint } from "@/types/domain";
+import type { ExerciseHistory, GhostExercise, ProgressPoint } from "@/types/domain";
 
 /**
  * Lógica de sobrecarga progresiva. Funciones puras (sin React ni Supabase),
@@ -80,6 +80,34 @@ export function historyByDate(
     byDate.set(r.date, p);
   }
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Separa el historial por gimnasio y, dentro de cada uno, por modo.
+ * Primero el gimnasio donde entrenaste más recientemente.
+ */
+export function groupHistory(
+  rows: {
+    gym: { id: string; name: string } | null;
+    unilateral: boolean;
+    date: string;
+    weight_kg: number | null;
+    reps: number;
+  }[],
+): ExerciseHistory[] {
+  const byGym = new Map<string | null, typeof rows>();
+  for (const r of rows) {
+    const key = r.gym?.id ?? null;
+    byGym.set(key, [...(byGym.get(key) ?? []), r]);
+  }
+  const lastDate = (list: typeof rows) => list.reduce((max, r) => (r.date > max ? r.date : max), "");
+  return [...byGym.values()]
+    .sort((a, b) => lastDate(b).localeCompare(lastDate(a)))
+    .map((list) => ({
+      gym: list[0].gym,
+      bilateral: historyByDate(list.filter((r) => !r.unilateral)),
+      unilateral: historyByDate(list.filter((r) => r.unilateral)),
+    }));
 }
 
 /* --------------------------- Recomendaciones (doble progresión) --------------------------- */

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GhostExercise, ISODate, PendingDay, RoutineDay, SetLog, WeekSummary, WorkoutDay } from "@/types/domain";
+import type { GhostExercise, Gym, ISODate, PendingDay, RoutineDay, SetLog, WeekSummary, WorkoutDay } from "@/types/domain";
 import { addDays, routineDayFor } from "@/lib/dates";
 
 /**
@@ -18,9 +18,10 @@ export async function getWorkoutDay(
 ): Promise<WorkoutDay> {
   const weekStart = addDays(date, 1 - routineDayFor(date));
 
-  const [days, sessionRes, weekRes, weekSessionsRes] = await Promise.all([
+  const [days, gyms, sessionRes, weekRes, weekSessionsRes] = await Promise.all([
     getRoutine(supabase),
-    supabase.from("workout_sessions").select("id, routine_day_id").eq("session_date", date).maybeSingle(),
+    getGyms(supabase),
+    supabase.from("workout_sessions").select("id, routine_day_id, gym_id").eq("session_date", date).maybeSingle(),
     // La vista calendar_days ya resume cada fecha: ¿hubo comida? ¿hubo entreno?
     supabase
       .from("calendar_days")
@@ -45,9 +46,11 @@ export async function getWorkoutDay(
     days.find((d) => d.day_number === routineDayFor(date)) ??
     null;
 
+  const gymId: string | null = session?.gym_id ?? gyms.find((g) => g.is_current)?.id ?? null;
+
   const [sets, ghost] = await Promise.all([
     session ? getSets(supabase, session.id) : Promise.resolve([]),
-    day && !day.is_rest ? getGhost(supabase, day.id, date) : Promise.resolve({}),
+    day && !day.is_rest ? getGhost(supabase, day.id, date, gymId) : Promise.resolve({}),
   ]);
 
   const weekRows = weekRes.data ?? [];
@@ -77,7 +80,16 @@ export async function getWorkoutDay(
     sets,
     ghost,
     week,
+    gyms,
+    gym_id: gymId,
   };
+}
+
+/** Tus gimnasios, en el orden en que los agregaste. */
+export async function getGyms(supabase: SupabaseClient): Promise<Gym[]> {
+  const { data, error } = await supabase.from("gyms").select("id, name, is_current").order("created_at").order("name");
+  if (error) throw error;
+  return data ?? [];
 }
 
 async function getSets(supabase: SupabaseClient, sessionId: string): Promise<SetLog[]> {
@@ -104,10 +116,12 @@ async function getGhost(
   supabase: SupabaseClient,
   routineDayId: string,
   before: ISODate,
+  gymId: string | null,
 ): Promise<Record<string, GhostExercise>> {
   const { data, error } = await supabase.rpc("get_ghost_sets", {
     p_routine_day_id: routineDayId,
     p_before: before,
+    p_gym_id: gymId,
   });
   if (error) throw error;
 
@@ -119,9 +133,16 @@ async function getGhost(
     set_number: number;
     weight_kg: number | string | null;
     reps: number;
+    other_gym: boolean;
+    gym_name: string | null;
   }[]) {
     const key = row.is_unilateral ? `${row.exercise_id}:uni` : row.exercise_id;
-    ghost[key] ??= { session_date: row.session_date, sets: [] };
+    ghost[key] ??= {
+      session_date: row.session_date,
+      other_gym: row.other_gym,
+      gym_name: row.gym_name,
+      sets: [],
+    };
     ghost[key].sets.push({
       set_number: row.set_number,
       weight_kg: row.weight_kg === null ? null : Number(row.weight_kg),
@@ -139,7 +160,7 @@ export async function getRoutine(supabase: SupabaseClient): Promise<RoutineDay[]
   const { data, error } = await supabase
     .from("routine_days")
     .select(
-      "id, day_number, name, is_rest, is_optional, exercises:routine_exercises(id, position, sets, min_reps, max_reps, rest_seconds, is_unilateral, exercise:exercises(id, name, weight_step))",
+      "id, day_number, name, is_rest, is_optional, exercises:routine_exercises(id, position, sets, min_reps, max_reps, rest_seconds, is_unilateral, exercise:exercises(id, name, weight_step, per_gym))",
     )
     .order("day_number");
   if (error) throw error;
@@ -153,7 +174,12 @@ export async function getRoutine(supabase: SupabaseClient): Promise<RoutineDay[]
     exercises: (d.exercises ?? [])
       .map((re) => {
         // PostgREST devuelve la relación "muchos a uno" como objeto.
-        const ex = re.exercise as unknown as { id: string; name: string; weight_step: number | string | null };
+        const ex = re.exercise as unknown as {
+          id: string;
+          name: string;
+          weight_step: number | string | null;
+          per_gym: boolean;
+        };
         return {
           id: re.id,
           exercise_id: ex.id,
@@ -165,6 +191,7 @@ export async function getRoutine(supabase: SupabaseClient): Promise<RoutineDay[]
           rest_seconds: re.rest_seconds,
           is_unilateral: re.is_unilateral ?? false,
           weight_step: ex.weight_step === null ? null : Number(ex.weight_step),
+          per_gym: ex.per_gym,
         };
       })
       .sort((a, b) => a.position - b.position),

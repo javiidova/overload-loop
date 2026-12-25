@@ -59,6 +59,7 @@ export async function saveRoutineExercise(formData: FormData) {
   const is_unilateral = formData.get("is_unilateral") === "on";
   const exerciseId = uuid(formData.get("exercise_id"));
   const weight_step = step(formData.get("weight_step"));
+  const per_gym = formData.get("per_gym") === "on";
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -66,8 +67,8 @@ export async function saveRoutineExercise(formData: FormData) {
     .update({ sets, min_reps, max_reps, rest_seconds, is_unilateral })
     .eq("id", id);
   if (error) throw error;
-  // El salto es de la máquina (catálogo): vale en todos los días donde la uses.
-  const { error: exError } = await supabase.from("exercises").update({ weight_step }).eq("id", exerciseId);
+  // El salto y "depende del gimnasio" son del catálogo: valen en todos los días donde la uses.
+  const { error: exError } = await supabase.from("exercises").update({ weight_step, per_gym }).eq("id", exerciseId);
   if (exError) throw exError;
   refresh();
 }
@@ -83,6 +84,7 @@ export async function addRoutineExercise(formData: FormData) {
   const min_reps = int(formData.get("min_reps"), 1, 100);
   const max_reps = int(formData.get("max_reps"), 1, 100);
   const is_unilateral = formData.get("is_unilateral") === "on";
+  const per_gym = formData.get("per_gym") === "on";
   if (!name) throw new Error("Escribe el nombre del ejercicio");
   if (max_reps < min_reps) throw new Error("El máximo de reps debe ser mayor o igual al mínimo");
 
@@ -93,7 +95,7 @@ export async function addRoutineExercise(formData: FormData) {
   const { data: found } = await supabase.from("exercises").select("id").ilike("name", pattern).limit(1).maybeSingle();
   let exerciseId = found?.id as string | undefined;
   if (!exerciseId) {
-    const { data, error } = await supabase.from("exercises").insert({ name }).select("id").single();
+    const { data, error } = await supabase.from("exercises").insert({ name, per_gym }).select("id").single();
     if (error) throw error;
     exerciseId = data.id;
   }
